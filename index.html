@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Um simulador orbital interativo do Sistema Solar com física Kepleriana real, escalas de distância, órbitas de luas, cinturão de asteroides e detalhes enciclopédicos.">
+  <title>Simulador de Sistema Solar Interativo | Exploração Espacial</title>
+  
+  <!-- Estilos e Fontes -->
+  <link rel="stylesheet" href="style.css">
+  <!-- Ícones de FontAwesome para botões de controle -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+  <!-- Canvas de Simulação em Tela Cheia -->
+  <canvas id="simulation-canvas" aria-label="Visualização gráfica animada em 2D do Sistema Solar e órbitas dos planetas"></canvas>
+
+  <!-- Camada de Interface do Usuário (Overlay) -->
+  <main class="ui-layer">
+    
+    <!-- Cabeçalho (Header) -->
+    <header class="ui-element" id="app-header">
+      <div class="brand">
+        <div class="brand-logo" id="logo-indicator"></div>
+        <div class="brand-text">
+          <h1 class="brand-title" id="main-title">Sistema Solar</h1>
+          <span class="brand-subtitle">Simulador Orbital</span>
+        </div>
+      </div>
+      
+      <!-- Contador e Status da Simulação -->
+      <div class="header-status">
+        <div class="status-badge" id="sim-status-badge">
+          <span class="status-indicator" id="pulse-indicator"></span>
+          <span id="sim-status-text">Simulação Ativa</span>
+        </div>
+        <div class="status-badge" id="time-badge">
+          <i class="fa-regular fa-clock text-muted"></i>
+          <span id="time-display">Dia 0.0</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Painel de Controles Lateral Esquerdo -->
+    <section class="ui-element control-sidebar" id="control-panel" aria-label="Painel de Controles">
+      <h2 class="sidebar-title">
+        <span>Controles</span>
+        <i class="fa-solid fa-sliders"></i>
+      </h2>
+
+      <!-- Grupo 1: Controles de Tempo -->
+      <div class="control-group">
+        <label class="control-label" for="time-speed-slider">
+          <span>Velocidade Temporal</span>
+          <span class="value-display" id="speed-value">1 dia/s</span>
+        </label>
+        <input type="range" id="time-speed-slider" min="0.1" max="365" step="0.1" value="1" aria-valuemin="0.1" aria-valuemax="365" aria-valuenow="1">
+        
+        <div class="btn-group">
+          <button class="btn btn-primary" id="btn-play-pause" title="Pausar ou Iniciar">
+            <i class="fa-solid fa-pause" id="play-pause-icon"></i>
+            <span id="play-pause-text">Pausar</span>
+          </button>
+          <button class="btn" id="btn-reset-time" title="Resetar Relógio">
+            <i class="fa-solid fa-rotate-left"></i>
+            <span>Reiniciar</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Grupo 2: Modo de Câmera -->
+      <div class="control-group">
+        <label class="control-label">Modo de Câmera</label>
+        <div class="btn-group">
+          <button class="btn active" id="btn-view-2d" title="Visão 2D Ortogonal de Topo">2D Plano</button>
+          <button class="btn" id="btn-view-3d" title="Visão 3D Perspectiva Rotacionável">3D Eclítica</button>
+        </div>
+      </div>
+
+      <!-- Grupo 3: Ação do Mouse (Visível em 3D) -->
+      <div class="control-group" id="mouse-action-group">
+        <label class="control-label">Arrastar do Mouse</label>
+        <div class="btn-group">
+          <button class="btn active" id="btn-mouse-rotate" title="Rotaciona a câmera em 3D">Rotacionar</button>
+          <button class="btn" id="btn-mouse-pan" title="Move a tela lateralmente">Mover</button>
+        </div>
+        <span class="text-muted" style="font-size: 0.7rem; text-align: center; display: block; margin-top: -2px;">
+          * Dica: Use o botão direito ou segure Shift para Mover
+        </span>
+      </div>
+
+      <!-- Grupo 4: Escala de Visualização -->
+      <div class="control-group">
+        <label class="control-label">Modo de Escala</label>
+        <div class="btn-group">
+          <button class="btn active" id="btn-scale-schematic" title="Escala Esquemática para Visibilidade">Esquemática</button>
+          <button class="btn" id="btn-scale-realistic" title="Escala Real de Distâncias">Realista</button>
+        </div>
+      </div>
+
+      <!-- Grupo 5: Multiplicador de Tamanho dos Astros -->
+      <div class="control-group">
+        <label class="control-label" for="size-multiplier-slider">
+          <span>Tamanho dos Astros</span>
+          <span class="value-display" id="size-multiplier-val">1.0x</span>
+        </label>
+        <input type="range" id="size-multiplier-slider" min="1" max="10" step="0.5" value="1">
+      </div>
+
+      <!-- Grupo 6: Alternadores de Elementos Visuais -->
+      <div class="control-group">
+        <label class="control-label">Visualização</label>
+        
+        <div class="toggle-item">
+          <span>Mostrar Órbitas</span>
+          <label class="switch" for="toggle-orbits">
+            <input type="checkbox" id="toggle-orbits" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-item">
+          <span>Rastros (Trails)</span>
+          <label class="switch" for="toggle-trails">
+            <input type="checkbox" id="toggle-trails" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-item">
+          <span>Mostrar Luas</span>
+          <label class="switch" for="toggle-moons">
+            <input type="checkbox" id="toggle-moons" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-item">
+          <span>Cinturão Asteroides</span>
+          <label class="switch" for="toggle-asteroids">
+            <input type="checkbox" id="toggle-asteroids" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-item">
+          <span>Grade Eclíptica 3D</span>
+          <label class="switch" for="toggle-grid">
+            <input type="checkbox" id="toggle-grid" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-item" title="Mantém o astro focado no centro da tela">
+          <span>Travar Câmera no Foco</span>
+          <label class="switch" for="toggle-camera-lock">
+            <input type="checkbox" id="toggle-camera-lock" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Grupo 7: Ajustes de Câmera -->
+      <div class="control-group">
+        <label class="control-label">Câmera</label>
+        <div class="btn-group">
+          <button class="btn" id="btn-recenter-cam" title="Focar na Estrela Central">
+            <i class="fa-solid fa-crosshairs"></i> Centrar Sol
+          </button>
+          <button class="btn" id="btn-reset-zoom" title="Resetar Escala da Tela">
+            <i class="fa-solid fa-magnifying-glass"></i> Reset Zoom
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Painel Inspetor Lateral Direito -->
+    <section class="ui-element inspector-sidebar" id="inspector-panel" aria-label="Informações do Astro Selecionado">
+      <div id="inspector-empty" style="display: none;">
+        <p class="text-muted" style="text-align: center; margin-top: 50px;">Nenhum astro selecionado. Clique em algum planeta no mapa para ver informações detalhadas.</p>
+      </div>
+
+      <div id="inspector-content">
+        <!-- Visualização Simbolizada do Planeta/Estrela -->
+        <div class="astro-preview-container">
+          <div class="astro-preview-glow" id="inspector-glow"></div>
+          <div class="astro-preview-sphere" id="inspector-sphere"></div>
+        </div>
+
+        <!-- Títulos e Tipo -->
+        <div class="astro-title-wrap">
+          <h2 class="astro-displayName" id="inspector-display-name">Sol</h2>
+          <div style="display: flex; align-items: center; justify-content: space-between;">
+            <span class="astro-name" id="inspector-real-name">Sun</span>
+            <span class="astro-type" id="inspector-type">Estrela</span>
+          </div>
+        </div>
+
+        <!-- Descrição Acadêmica -->
+        <div class="astro-description" id="inspector-desc">
+          O Sol é a estrela no centro do Sistema Solar. Ele é uma esfera quase perfeita de plasma quente, aquecida ao incandescência por reações de fusão nuclear em seu núcleo.
+        </div>
+
+        <!-- Fato Curioso -->
+        <div class="fact-box" id="inspector-fact">
+          O Sol representa cerca de 99,86% de toda a massa do Sistema Solar.
+        </div>
+
+        <!-- Grid de Estatísticas Reais -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">Diâmetro real</div>
+            <div class="stat-value" id="stat-diameter">1.392.700 km</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Massa aproximada</div>
+            <div class="stat-value" id="stat-mass">1.989 × 10³⁰ kg</div>
+          </div>
+          <div class="stat-card" id="card-distance">
+            <div class="stat-label" id="label-distance">Distância do sol</div>
+            <div class="stat-value" id="stat-distance">0 UA</div>
+          </div>
+          <div class="stat-card" id="card-period">
+            <div class="stat-label" id="label-period">Período orbital</div>
+            <div class="stat-value" id="stat-period">-</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label" id="label-rotation">Período rotação</div>
+            <div class="stat-value" id="stat-rotation">-</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Temperatura média</div>
+            <div class="stat-value" id="stat-temp">5.500 °C</div>
+          </div>
+        </div>
+
+        <!-- Seção das Luas do Planeta -->
+        <div class="moons-section" id="inspector-moons-wrapper">
+          <h3 class="control-label" style="font-size: 0.8rem;">Satélites Naturais (Luas)</h3>
+          <div class="moons-list" id="inspector-moons-list">
+            <!-- Gerado dinamicamente -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Barra de Navegação Rápida Inferior -->
+    <footer class="ui-element" id="footer-navigator" aria-label="Navegador Rápido de Astros">
+      <button class="nav-item active" data-id="sun" id="nav-btn-sun">
+        <span class="nav-dot" style="background-color: #ffcc00; box-shadow: 0 0 8px #ffcc00;"></span>
+        <span>Sol</span>
+      </button>
+      <button class="nav-item" data-id="mercury" id="nav-btn-mercury">
+        <span class="nav-dot" style="background-color: #9e9e9e;"></span>
+        <span>Mercúrio</span>
+      </button>
+      <button class="nav-item" data-id="venus" id="nav-btn-venus">
+        <span class="nav-dot" style="background-color: #e6b800;"></span>
+        <span>Vênus</span>
+      </button>
+      <button class="nav-item" data-id="earth" id="nav-btn-earth">
+        <span class="nav-dot" style="background-color: #2b82c9;"></span>
+        <span>Terra</span>
+      </button>
+      <button class="nav-item" data-id="mars" id="nav-btn-mars">
+        <span class="nav-dot" style="background-color: #c1440e;"></span>
+        <span>Marte</span>
+      </button>
+      <button class="nav-item" data-id="jupiter" id="nav-btn-jupiter">
+        <span class="nav-dot" style="background-color: #d8ca9d;"></span>
+        <span>Júpiter</span>
+      </button>
+      <button class="nav-item" data-id="saturn" id="nav-btn-saturn">
+        <span class="nav-dot" style="background-color: #ead6b2;"></span>
+        <span>Saturno</span>
+      </button>
+      <button class="nav-item" data-id="uranus" id="nav-btn-uranus">
+        <span class="nav-dot" style="background-color: #b0e0e6;"></span>
+        <span>Urano</span>
+      </button>
+      <button class="nav-item" data-id="neptune" id="nav-btn-neptune">
+        <span class="nav-dot" style="background-color: #274687;"></span>
+        <span>Netuno</span>
+      </button>
+      <button class="nav-item" data-id="pluto" id="nav-btn-pluto">
+        <span class="nav-dot" style="background-color: #9c8c7c;"></span>
+        <span>Plutão</span>
+      </button>
+    </footer>
+
+  </main>
+
+  <!-- Carregamento de Código do Simulador -->
+  <script src="data.js"></script>
+  <script src="simulator.js"></script>
+  <script src="ui.js"></script>
+  <script>
+    // Inicialização ao carregar a página inteira
+    window.addEventListener("DOMContentLoaded", () => {
+      initSimulator();
+      initUI();
+    });
+  </script>
+</body>
+</html>
